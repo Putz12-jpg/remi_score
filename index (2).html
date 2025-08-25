@@ -1,0 +1,293 @@
+<html class="h-full bg-black text-white" lang="id">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>
+   Remi Game Score By Nanda
+  </title>
+  <script src="https://cdn.tailwindcss.com">
+  </script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet"/>
+  <style>
+   /* Custom scrollbar for better dark theme */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1f2937;
+    }
+    ::-webkit-scrollbar-thumb {
+      background-color: #4b5563;
+      border-radius: 10px;
+      border: 2px solid #1f2937;
+    }
+
+    /* Notification animation */
+    @keyframes slideDownFade {
+      0% {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      10% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      90% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+    }
+
+    /* Loading screen styles */
+    #loadingScreen {
+      position: fixed;
+      inset: 0;
+      background-color: #000000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      transition: opacity 0.5s ease;
+    }
+    #loadingScreen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #loadingScreen img {
+      width: 150px;
+      aspect-ratio: 3 / 4;
+      object-fit: contain;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+  </style>
+ </head>
+ <body class="h-full flex flex-col min-h-screen p-4 max-w-3xl mx-auto relative overflow-hidden">
+  <!-- Loading Screen -->
+  <div aria-busy="true" aria-label="Loading screen" id="loadingScreen" role="alert">
+   <img alt="Gambar loading kotak berukuran tiga per empat, warna latar hitam dengan area kosong tanpa teks" draggable="false" height="200" loading="eager" src="https://files.catbox.moe/b5e59w.jpg" width="150"/>
+  </div>
+  <header class="mb-6 opacity-0" id="appContent">
+   <h1 class="text-3xl font-bold text-center mb-2">
+    🃏Remi Score Point🃏
+   </h1>
+   <p class="text-center text-gray-400">
+    Powerd By: Nanda Saputra || 17 Tahun || Developer Aplikasi
+   </p>
+  </header>
+  <main class="flex-1 flex flex-col opacity-0" id="appContentMain">
+   <section class="mb-6">
+    <form class="flex gap-2 justify-center" id="addPlayerForm">
+     <input aria-label="Nama peserta" class="rounded px-3 py-2 text-black flex-grow max-w-xs" id="playerName" maxlength="20" placeholder="Nama peserta" required="" type="text"/>
+     <button aria-label="Tambah peserta" class="bg-green-600 hover:bg-green-700 transition rounded px-4 py-2 flex items-center gap-2" type="submit">
+      <i class="fas fa-user-plus">
+      </i>
+      Tambah
+     </button>
+    </form>
+   </section>
+   <section class="flex flex-col gap-4 overflow-y-auto max-h-[50vh] px-2" id="playersList">
+    <!-- Player items will be appended here -->
+   </section>
+   <section class="mt-6 flex justify-center">
+    <button aria-label="Reset semua poin" class="bg-red-700 hover:bg-red-800 transition rounded px-6 py-3 flex items-center gap-2" id="resetBtn">
+     <i class="fas fa-redo">
+     </i>
+     Reset Semua Poin
+    </button>
+   </section>
+  </main>
+  <!-- Notification container -->
+  <div aria-atomic="true" aria-live="assertive" class="fixed top-6 left-1/2 -translate-x-1/2 bg-green-600 text-white px-6 py-4 rounded-lg shadow-lg flex items-center gap-3 opacity-0 pointer-events-none z-50" id="notification" role="alert">
+   <i class="fas fa-check-circle text-2xl">
+   </i>
+   <span class="font-semibold text-lg" id="notificationMessage">
+   </span>
+  </div>
+  <script>
+   (() => {
+      const maxPoint = 7;
+      const playersList = document.getElementById("playersList");
+      const addPlayerForm = document.getElementById("addPlayerForm");
+      const playerNameInput = document.getElementById("playerName");
+      const resetBtn = document.getElementById("resetBtn");
+      const notification = document.getElementById("notification");
+      const notificationMessage = document.getElementById("notificationMessage");
+      const loadingScreen = document.getElementById("loadingScreen");
+      const appContent = document.getElementById("appContent");
+      const appContentMain = document.getElementById("appContentMain");
+
+      // Store players as array of objects {id, name, points}
+      let players = [];
+
+      // Generate unique ID for players
+      function generateId() {
+        return '_' + Math.random().toString(36).substr(2, 9);
+      }
+
+      // Render all players
+      function renderPlayers() {
+        playersList.innerHTML = "";
+        players.forEach(({ id, name, points }) => {
+          const playerItem = document.createElement("div");
+          playerItem.className =
+            "bg-gray-900 rounded p-4 flex items-center justify-between shadow-md";
+
+          // Player name and points
+          const leftDiv = document.createElement("div");
+          leftDiv.className = "flex items-center gap-4";
+
+          // Icon for player
+          const icon = document.createElement("i");
+          icon.className = "fas fa-user text-green-400 text-xl";
+          icon.setAttribute("aria-hidden", "true");
+
+          // Name
+          const nameEl = document.createElement("span");
+          nameEl.className = "text-lg font-semibold";
+          nameEl.textContent = name;
+
+          leftDiv.appendChild(icon);
+          leftDiv.appendChild(nameEl);
+
+          // Points controls
+          const rightDiv = document.createElement("div");
+          rightDiv.className = "flex items-center gap-3";
+
+          // Minus button
+          const minusBtn = document.createElement("button");
+          minusBtn.className =
+            "bg-red-600 hover:bg-red-700 transition rounded px-3 py-1 flex items-center justify-center";
+          minusBtn.setAttribute("aria-label", `Kurangi poin ${name}`);
+          minusBtn.innerHTML = '<i class="fas fa-minus"></i>';
+          minusBtn.disabled = points === 0;
+          minusBtn.addEventListener("click", () => {
+            if (points > 0) {
+              updatePlayerPoints(id, points - 1);
+            }
+          });
+
+          // Points display
+          const pointsEl = document.createElement("span");
+          pointsEl.className = "w-8 text-center font-mono text-xl";
+          pointsEl.textContent = points;
+
+          // Plus button
+          const plusBtn = document.createElement("button");
+          plusBtn.className =
+            "bg-green-600 hover:bg-green-700 transition rounded px-3 py-1 flex items-center justify-center";
+          plusBtn.setAttribute("aria-label", `Tambah poin ${name}`);
+          plusBtn.innerHTML = '<i class="fas fa-plus"></i>';
+          plusBtn.disabled = points >= maxPoint;
+          plusBtn.addEventListener("click", () => {
+            if (points < maxPoint) {
+              updatePlayerPoints(id, points + 1);
+            }
+          });
+
+          rightDiv.appendChild(minusBtn);
+          rightDiv.appendChild(pointsEl);
+          rightDiv.appendChild(plusBtn);
+
+          playerItem.appendChild(leftDiv);
+          playerItem.appendChild(rightDiv);
+
+          playersList.appendChild(playerItem);
+        });
+      }
+
+      // Show notification with animation
+      let notificationTimeout;
+      function showNotification(message) {
+        clearTimeout(notificationTimeout);
+        notificationMessage.textContent = message;
+        notification.classList.remove("opacity-0", "pointer-events-none");
+        notification.style.animation = "slideDownFade 3s ease forwards";
+
+        notificationTimeout = setTimeout(() => {
+          notification.style.animation = "";
+          notification.classList.add("opacity-0", "pointer-events-none");
+        }, 3000);
+      }
+
+      // Update points for a player by id
+      function updatePlayerPoints(id, newPoints) {
+        players = players.map((p) =>
+          p.id === id ? { ...p, points: newPoints } : p
+        );
+        renderPlayers();
+        checkMaxPoint();
+      }
+
+      // Check if any player reached maxPoint
+      function checkMaxPoint() {
+        const winner = players.find((p) => p.points >= maxPoint);
+        if (winner) {
+          showNotification(`Peserta "${winner.name}" sudah mencapai ${maxPoint} poin! Skor direset.`);
+          setTimeout(() => {
+            resetPoints();
+          }, 3000);
+        }
+      }
+
+      // Reset all points to zero
+      function resetPoints() {
+        players = players.map((p) => ({ ...p, points: 0 }));
+        renderPlayers();
+      }
+
+      // Add new player
+      addPlayerForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = playerNameInput.value.trim();
+        if (!name) return;
+
+        // Check duplicate names (case insensitive)
+        if (
+          players.some(
+            (p) => p.name.toLowerCase() === name.toLowerCase()
+          )
+        ) {
+          alert("Nama Peserta Sudah Ada, Gunakan Nama Lain.");
+          return;
+        }
+
+        players.push({ id: generateId(), name, points: 0 });
+        playerNameInput.value = "";
+        renderPlayers();
+      });
+
+      // Reset button
+      resetBtn.addEventListener("click", () => {
+        if (players.length === 0) return;
+        if (
+          confirm(
+            "Apakah Anda yakin ingin mereset semua poin peserta?"
+          )
+        ) {
+          resetPoints();
+          showNotification("Semua poin telah direset.");
+        }
+      });
+
+      // Loading screen logic
+      window.addEventListener("load", () => {
+        // Small delay for smooth fade out
+        setTimeout(() => {
+          loadingScreen.classList.add("hidden");
+          appContent.classList.remove("opacity-0");
+          appContentMain.classList.remove("opacity-0");
+        }, 500);
+      });
+
+      // Initial render
+      renderPlayers();
+    })();
+  </script>
+ </body>
+</html>
